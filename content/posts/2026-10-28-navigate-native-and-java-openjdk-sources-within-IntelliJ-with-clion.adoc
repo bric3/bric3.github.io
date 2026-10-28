@@ -1,0 +1,163 @@
+---
+authors: ["brice.dutheil"]
+date: "2026-10-28T18:53:00+02:00"
+language: en
+tags: [ "java", "jvm", "intellij", "clion", "jni", "native" ]
+slug: "navigate-between-native-and-java-OpenJDK-sources-within-IntelliJ-IDEA-with-clion"
+title: "Navigating the OpenJDK sources in IntelliJ IDEA with Clion plugin, between Java and native sources"
+summary: This article explains how to open the OpenJDK codebase in IntelliJ IDEA and navigate _Java_ and _Native_ sources seamlessly.
+---
+
+== OpenJDK in IntelliJ IDEA
+
+Set up Java and C/C++ sources in one IntelliJ IDEA project on macOS.
+
+The checkout directory is called `jdk` below. `<build-dir>` denotes the output directory printed by configure.
+With one configured build, OpenJDK selects that configuration automatically.
+
+=== 1. Install prerequisites
+
+* IntelliJ IDEA 2026.3 with compatible _CLion C and C++_, _Native Build Tools_, and _Compilation Database_ plugins.
+  Install the plugins through _Settings > Plugins_, then restart IDEA.
+* Optional: install _Java Native Navigator_ to navigate between Java `native` methods and exported JNI symbols.
+* The `idea` command-line launcher configured and available on `PATH`.
+* A boot JDK supported by the checkout; this JDK 28 checkout accepts JDK 27.
+* Full Xcode selected as the active developer directory, plus GNU Make, Autoconf, and Ant.
+
+Prepare the macOS build tools and Metal Toolchain:
+
+[source,shell]
+----
+xcode-select -p
+xcodebuild -downloadComponent MetalToolchain
+xcrun metal --version
+brew install autoconf make ant
+----
+
+Ant compiles the IntelliJ build logger. These examples use `make`; configure selects a supported GNU Make executable.
+Invoking the targets directly with `gmake` also works.
+
+=== 2. Configure OpenJDK
+
+I use `mise` to locate the boot JDK and pass its installation path to `--with-boot-jdk`.
+Adjust the JDK selector to your installation, or supply the boot JDK path directly.
+
+[source,shell]
+----
+cd jdk
+bash configure \
+  --with-debug-level=fastdebug \
+  --with-jvm-variants=server \
+  --with-boot-jdk="$(mise where java@27)"
+----
+
+For an existing configuration, refresh toolchain and SDK paths after a macOS or Xcode upgrade:
+
+[source,shell]
+----
+make reconfigure
+----
+
+`reconfigure` reuses the original configure arguments.
+
+=== 3. Prepare the project models
+
+Close the JDK project in IDEA, then run:
+
+[source,shell]
+----
+make hotspot
+make compile-commands
+bash bin/idea.sh
+----
+
+* `hotspot` builds the JVM and the precompiled header used by IDEA's compiler probes.
+* `compile-commands` generates the full native database, generated sources, and JNI headers.
+* `bin/idea.sh` replaces `.idea` and registers the Java source roots in the `jdk` module.
+
+The full database covers HotSpot, `libjava`, `libnio`, and the other native components in the configured build.
+Generate the Java workspace before opening IDEA and importing the native model.
+
+=== 4. Open the Java project
+
+[source,shell]
+----
+idea .
+----
+
+_File > Open_ on the `jdk` checkout provides the same project entry point.
+
+In _File > Project Structure > Project_, select your installed boot JDK as the SDK, then _Apply_ and _OK_.
+Wait for indexing. In `FileInputStream.java`, navigate from `InputStream` to the checkout's `InputStream.java`.
+An installed JDK supports source browsing immediately; building a JDK image is an optional later step.
+
+=== 5. Load the native project
+
+. In the Project view, locate `<build-dir>/compile_commands.json`. Enable _Show Excluded Files_ to reveal `build`.
+. Right-click the file and choose _Load Compilation Database Project_. Keep the current JDK project open.
+. Wait for import in the Build tool window.
+. In _Settings > Build, Execution, Deployment > Toolchains_, configure a local Xcode/Clang toolchain.
+. In _Settings > Build, Execution, Deployment > Compilation Database_, select that toolchain.
+. Use _Tools > Compilation Database > Change Project Root_ to select the `jdk` checkout.
+
+IDEA updates the existing `jdk` module automatically and preserves its Java source roots.
+For optional verification, inspect _File > Project Structure > Modules > jdk > Sources_.
+
+=== Refresh, build, and clean
+
+After native source or generated-header changes:
+
+[source,shell]
+----
+make hotspot
+make compile-commands
+----
+
+Use _Tools > Compilation Database > Reload Compilation Database Project_.
+After toolchain changes, run `make reconfigure` before rebuilding.
+
+Build a JDK image when needed:
+
+[source,shell]
+----
+make jdk-image
+----
+
+Select `<build-dir>/images/jdk` as the project SDK to use that image. This build can follow the complete IDE import.
+
+* `make clean` removes generated build outputs and preserves configuration and `.idea`.
+  Rebuild HotSpot and the database, then reload the native project.
+  After cleaning an image used as the SDK, select an installed project SDK.
+* `make dist-clean` also removes configure settings. Repeat configuration and project preparation afterwards.
+
+=== Troubleshooting
+
+* Missing `precompiled.hpp.pch`: run `make hotspot`, then reload the database.
+* _Load Compilation Database Project_: enable the plugins in step 1 and select `compile_commands.json`.
+  Use the reload action for a linked database.
+* Java source recognition: generate the Java workspace in step 3 before native import; inspect _jdk > Sources_.
+* Native file ownership or JNI headers: regenerate the full database with `make compile-commands`, then reload.
+* `interim-langtools` build failure: inspect the first compiler diagnostic. For stale classes after package changes,
+  run `make clean`, rebuild HotSpot, and regenerate the database.
+
+=== Example Java/native entry points
+
+* Files: `java.io.FileInputStream.readBytes(byte[], int, int)` in
+  `src/java.base/share/classes/java/io/FileInputStream.java` maps to
+  `Java_java_io_FileInputStream_readBytes` in `src/java.base/share/native/libjava/FileInputStream.c`.
+* Sockets: `sun.nio.ch.SocketDispatcher.read0(FileDescriptor, long, int)` in
+  `src/java.base/unix/classes/sun/nio/ch/SocketDispatcher.java` maps to
+  `Java_sun_nio_ch_SocketDispatcher_read0` in `src/java.base/unix/native/libnio/ch/SocketDispatcher.c`.
+* FFM bridge: `jdk.internal.foreign.abi.NativeEntryPoint.makeDowncallStub(...)` in
+  `src/java.base/share/classes/jdk/internal/foreign/abi/NativeEntryPoint.java` maps to
+  `NEP_makeDowncallStub` in `src/hotspot/share/prims/nativeEntryPoint.cpp`, registered through `NEP_methods`.
+
+For the file and socket examples, use Java Native Navigator's _Go to Implementation_ from Java
+or _Go to Super_ from JNI.
+For the FFM bridge, follow the `NEP_methods` registration table.
+
+Verify native navigation by opening `java_io_FileInputStream.h` from `FileInputStream.c`.
+The header lives under `<build-dir>/support/headers/java.base`.
+
+References: link:doc/ide.md[OpenJDK IDE support],
+https://www.jetbrains.com/help/clion/compilation-database.html[Compilation Database].
