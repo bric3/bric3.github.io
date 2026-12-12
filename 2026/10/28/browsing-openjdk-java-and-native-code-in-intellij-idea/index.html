@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en-US">
+    
+    
+
+
+    <head>
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+    <link rel="dns-prefetch" href="https://www.gravatar.com">
+    <link rel="dns-prefetch" href="https://giscus.app">
+
+    <link href="https://gmpg.org/xfn/11" rel="profile">
+    
+    <link rel="canonical" href="https://blog.arkey.fr/2026/10/28/browsing-openjdk-java-and-native-code-in-intellij-idea/">
+    
+
+    <meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="Cache-Control" content="public" />
+<meta name="color-scheme" content="light dark">
+<!-- Enable responsiveness on mobile devices -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<meta name="generator" content="Hugo 0.155.3">
+
+    
+    
+    
+
+<title>Browsing OpenJDK&rsquo;s code in IntelliJ IDEA • Brice Dutheil</title>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="Brice Dutheil">
+<meta property="og:title" content="Browsing OpenJDK&rsquo;s code in IntelliJ IDEA">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://blog.arkey.fr/2026/10/28/browsing-openjdk-java-and-native-code-in-intellij-idea/" />
+<meta property="og:description" content="Java mostly, and general tech">
+<meta property="og:image" content="https://blog.arkey.fr/social-sharing.png">
+<meta property="og:image:type" content="image/png">
+    
+    
+    
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+    
+
+<meta property="og:updated_time" content="2026-10-28T18:53:00&#43;0200">
+
+
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:site" content="@BriceDutheil">
+<meta name="twitter:title" content="Browsing OpenJDK&rsquo;s code in IntelliJ IDEA">
+
+<meta name="twitter:image" content="https://blog.arkey.fr/social-sharing.png">
+
+<meta name="twitter:description" content="Java mostly, and general tech">
+<meta name="twitter:creator" content="@BriceDutheil">
+    
+<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" media="(prefers-color-scheme: light)"><link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/base16/gruvbox-dark-medium.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" media="(prefers-color-scheme: dark)">
+
+
+
+
+<link rel="stylesheet" href="/scss/ascii-press.67b378288f8c925417f1da935e457612ea97093d9f41e2d4889b6569bdc9cad3.css" integrity="sha256-Z7N4KI&#43;MklQX8dqTXkV2EuqXCT2fQeLUiJtlab3JytM=">
+
+
+<link rel="stylesheet" href="/scss/ascii-press-dark.7aa2c35d32be48bd9e8bfc2cbb9753257ff00cf71d3145281a915554e11d7f70.css" integrity="sha256-eqLDXTK&#43;SL2ei/wsu5dTJX/wDPcdMUUoGpFVVOEdf3A=" media="(prefers-color-scheme: dark)">
+
+
+<link rel="stylesheet" href="/scss/print.2744dcbf8a0b2e74f8a50e4b34e5f441be7cf93cc7de27029121c6a09f9e77bc.css" integrity="sha256-J0Tcv4oLLnT4pQ5LNOX0Qb58&#43;TzH3icCkSHGoJ&#43;ed7w=" media="print">
+
+
+
+
+<link rel="stylesheet" href="/scss/hugo-toc.f44dcd620647796a2cf99d68a804ad4b52dacfcf98383c8344d085949175d65e.css" integrity="sha256-9E3NYgZHeWos&#43;Z1oqAStS1Laz8&#43;YODyDRNCFlJF11l4=">
+
+
+
+
+    <!-- Icons from https://realfavicongenerator.net -->
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="196x196" href="/favicon-196x196.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="msapplication-TileColor" content="#b64f4f">
+<meta name="theme-color" content="#b64f4f">
+
+
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/v4-shims.min.css" integrity="sha512-7LGn7K+dj+CdmuqnrbIF/57brSK+L1DGyHMgby+dTT5n3Y6Bgmy/MmwHdaFRgLfLr6vwBA2yHplAutXldP8qAQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    
+    
+
+</head>
+
+
+    <body class="">
+    
+<div class="sidebar">
+  <div class="container ">
+    <div class="sidebar-about">
+      <span class="site__title">
+        <a href="https://blog.arkey.fr/">Brice Dutheil</a>
+      </span>
+      
+      
+        <div class="author-image">
+          <img src="https://www.gravatar.com/avatar/f31c7fbcbb0766d0632d96fd7e74b649?s=240&d=mp" class="img--circle img--headshot element--center" alt="gravatar">
+        </div>
+      
+      <p class="site__description">
+         Java mostly, and general tech 
+      </p>
+    </div>
+    <div class="collapsible-menu">
+      <input type="checkbox" id="menuToggle">
+      <label for="menuToggle">Brice Dutheil</label>
+      <div class="menu-content">
+        <div>
+	<ul class="sidebar-nav">
+		 
+		 
+			 
+				<li>
+					<a href="/"><span class='fa-icon'><i class='fas fa-home'></i></span><code>cd <em>~</em></code>
+						<span></span>
+					</a>
+				</li>
+			 
+		 
+			 
+				<li>
+					<a href="/posts/"><span class='fa-icon'><i class='fas fa-stream'></i></span><code>ls <em>posts/*</em></code>
+						<span></span>
+					</a>
+				</li>
+			 
+		 
+			 
+				<li>
+					<a href="/series/"><span class='fa-icon'><i class='fas fa-list-alt'></i></span><code>grep -o <em>series</em> posts/* | sort -u</code>
+						<span></span>
+					</a>
+				</li>
+			 
+		 
+			 
+				<li>
+					<a href="/tags/"><span class='fa-icon'><i class='fas fa-tags'></i></span><code>grep -o <em>tags</em> posts/* | sort -u</code>
+						<span></span>
+					</a>
+				</li>
+			 
+		 
+			 
+				<li>
+					<a href="/cool-stuff/"><span class='fa-icon'><i class='fas fa-thumbtack'></i></span><code>cd <em>cool-stuff</em></code>
+						<span></span>
+					</a>
+				</li>
+			 
+		 
+			 
+				<li>
+					<a href="/whoami/"><span class='fa-icon'><i class='fas fa-id-card'></i></span><code>whoami</code>
+						<span></span>
+					</a>
+				</li>
+			 
+		
+	</ul>
+</div>
+
+        <section class="social">
+	
+	<a href="https://bsky.app/profile/bricedutheil.bsky.social" rel="me"><i class="fa-w-16" aria-hidden="true"><svg aria-hidden="true" focusable="false" data-prefix="fab" data-icon="bluesky" class="svg-inline--fa fa-bluesky fa-w-16" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free v7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. --><path fill="currentColor" d="M351.8 287C349.2 286.6 346.5 286.3 343.8 285.9C346.6 286.2 349.2 286.6 351.8 287zM256 232.9C236.7 192.3 178.3 116.7 125.5 79.4C74.9 43.7 55.6 50 43.1 55.6C28.2 62.2 25.6 84.7 25.6 98C25.6 111.1 32.9 206.4 37.6 222.3C53.2 274.9 108.9 292.6 160.2 286.9C162.8 286.5 165.4 286.2 168.2 285.8C165.5 286.2 162.9 286.6 160.2 286.9C85 297.8 18.3 325.4 105.8 422.8C202.1 522.5 237.7 401.4 256 340.1C274.3 401.4 295.4 518 404.5 422.8C486.4 340.1 427.0 298 351.8 286.9C349.2 286.5 346.5 286.2 343.8 285.8C346.6 286.1 349.2 286.6 351.8 286.9C403.1 292.6 458.7 274.9 474.4 222.3C479.1 206.4 486.4 111.2 486.4 98C486.4 84.6 483.8 62.2 468.9 55.6C457.5 50 438.1 43.7 386.6 79.4C333.7 116.7 275.3 192.3 256 232.9z"/></svg></i></a>
+	
+	
+	<a href="https://mastodon.xyz/@BriceDutheil" rel="me"><i class="fa-w-16" aria-hidden="true"><svg aria-hidden="true" focusable="false" data-prefix="fab" data-icon="jumbo" class="svg-inline--fa fa-jumbo fa-w-18" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path fill="currentColor" d="M433 179.11c0-97.2-63.71-125.7-63.71-125.7-62.52-28.7-228.56-28.4-290.48 0 0 0-63.72 28.5-63.72 125.7 0 115.7-6.6 259.4 105.63 289.1 40.51 10.7 75.32 13 103.33 11.4 50.81-2.8 79.32-18.1 79.32-18.1l-1.7-36.9s-36.31 11.4-77.12 10.1c-40.41-1.4-83-4.4-89.63-54a102.54 102.54 0 0 1-.9-13.9c85.63 20.9 158.65 9.1 178.75 6.7 56.12-6.7 105-41.3 111.23-72.9 9.8-49.8 9-121.5 9-121.5zm-75.12 125.2h-46.63v-114.2c0-49.7-64-51.6-64 6.9v62.5h-46.33V197c0-58.5-64-56.6-64-6.9v114.2H90.19c0-122.1-5.2-147.9 18.41-175 25.9-28.9 79.82-30.8 103.83 6.1l11.6 19.5 11.6-19.5c24.11-37.1 78.12-34.8 103.83-6.1 23.71 27.3 18.4 53 18.4 175z"/></svg></i></a>
+	
+	
+	<a href="https://github.com/bric3" rel="me"><i class="fab fa-github" aria-hidden="true"></i></a>
+	
+	
+	<a href="https://speakerdeck.com/bric3" rel="me"><i class="fab fa-speaker-deck" aria-hidden="true"></i></a>
+	
+	
+	<a href="https://twitter.com/BriceDutheil" rel="me"><i class="fa-w-16" aria-hidden="true"><svg aria-hidden="true" focusable="false" data-prefix="fab" data-icon="bird" class="svg-inline--fa fa-bird fa-w-16" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Pro 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path fill="currentColor" d="M459.37 151.716c.325 4.548.325 9.097.325 13.645 0 138.72-105.583 298.558-298.558 298.558-59.452 0-114.68-17.219-161.137-47.106 8.447.974 16.568 1.299 25.34 1.299 49.055 0 94.213-16.568 130.274-44.832-46.132-.975-84.792-31.188-98.112-72.772 6.498.974 12.995 1.624 19.818 1.624 9.421 0 18.843-1.3 27.614-3.573-48.081-9.747-84.143-51.98-84.143-102.985v-1.299c13.969 7.797 30.214 12.67 47.431 13.319-28.264-18.843-46.781-51.005-46.781-87.391 0-19.492 5.197-37.36 14.294-52.954 51.655 63.675 129.3 105.258 216.365 109.807-1.624-7.797-2.599-15.918-2.599-24.04 0-57.828 46.782-104.934 104.934-104.934 30.213 0 57.502 12.67 76.67 33.137 23.715-4.548 46.456-13.32 66.599-25.34-7.798 24.366-24.366 44.833-46.132 57.827 21.117-2.273 41.584-8.122 60.426-16.243-14.292 20.791-32.161 39.308-52.628 54.253z"></path></svg></i></a>
+	
+	
+	
+	
+	
+	
+	
+	
+	<a href="https://linkedin.com/in/dutheilbrice" rel="me"><i class="fa-w-16" aria-hidden="true"><svg aria-hidden="true" focusable="false" data-prefix="fab" data-icon="pro-network" class="svg-inline--fa fa-pro-network fa-w-14" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path fill="currentColor" d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3zM135.4 416H69V202.2h66.5V416zm-33.2-243c-21.3 0-38.5-17.3-38.5-38.5S80.9 96 102.2 96c21.2 0 38.5 17.3 38.5 38.5 0 21.3-17.2 38.5-38.5 38.5zm282.1 243h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9V416z"></path></svg></i></a>
+	
+	
+	<a href="https://stackoverflow.com/users/48136/brice" rel="me"><i class="fab fa-stack-overflow" aria-hidden="true"></i></a>
+	
+	
+	
+	
+	
+	
+	
+	
+</section>
+
+      </div>
+    </div>
+
+  </div>
+  <div class="container fixed-container">
+    
+<div class="copyright">
+  &copy; 2010 - 2026 Brice Dutheil
+  
+    <span style="white-space: nowrap;"><a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></span>
+  
+</div>
+
+
+
+  </div>
+</div>
+
+        <div class="content container">
+            
+    <header>
+
+ 
+ 
+ <div class="github-edit">
+     <a href="https://github.com/bric3/bric3.github.io/edit/hugo-sources/content/posts/2026-12-12-browsing-openjdk-java-and-native-code-in-intellij-idea/index.adoc">
+     <i class="fab fa-github fa-lg" aria-hidden="true"></i> Edit this page
+     </a>
+ </div>
+ 
+
+
+</header>
+
+            
+    
+
+<article>
+  <header>
+    <h1>Browsing OpenJDK&rsquo;s code in IntelliJ IDEA</h1>
+    
+    
+<div class="post__meta">
+    
+    
+      <i class="fas fa-calendar-days"></i> 2026-10-28
+    
+    
+    
+    
+    
+      
+      
+          <br/>
+           <i class="fas fa-tags"></i>
+          
+          <a class="badge badge-tag" href="/tags/java">java</a>
+           
+      
+          <a class="badge badge-tag" href="/tags/jvm">jvm</a>
+           
+      
+          <a class="badge badge-tag" href="/tags/intellij">intellij</a>
+           
+      
+          <a class="badge badge-tag" href="/tags/idea">idea</a>
+           
+      
+          <a class="badge badge-tag" href="/tags/clion">clion</a>
+           
+      
+          <a class="badge badge-tag" href="/tags/jni">jni</a>
+           
+      
+          <a class="badge badge-tag" href="/tags/native">native</a>
+          
+      
+    
+    
+    <br/>
+    <i class="fas fa-clock"></i> 23 min read
+
+    
+    
+    
+
+</div>
+
+
+  </header>
+  
+  
+  
+    <div class="toc-wrapper">
+      <input type="checkbox" id="tocToggle" checked>
+      <label for="tocToggle"><i class="fas fa-list-ul fa-lg"></i><span id="toc-title">On this page</span></label>
+      <div id="toc-toggle-cover"></div>
+
+      
+          <nav id="TableOfContents">
+  <ul>
+    <li><a href="#_setup">Setup</a>
+      <ul>
+        <li><a href="#_install_prerequisites">Install prerequisites</a></li>
+        <li><a href="#_configure_openjdk">Configure OpenJDK</a></li>
+        <li><a href="#_prepare_the_project_models">Prepare the project models</a></li>
+        <li><a href="#_open_the_java_project">Open the Java project</a></li>
+        <li><a href="#_load_the_native_project">Load the native project</a></li>
+      </ul>
+    </li>
+    <li><a href="#_refresh_build_and_clean">Refresh, build, and clean</a></li>
+    <li><a href="#_troubleshooting">Troubleshooting</a>
+      <ul>
+        <li><a href="#_possible_actions_that_can_solve_a_broken_setup">Possible actions that can solve a broken setup</a></li>
+        <li><a href="#_after_a_macos_or_xcode_update">After a macOS or Xcode update</a></li>
+      </ul>
+    </li>
+    <li><a href="#_example_javanative_entry_points">Example Java/native entry points</a></li>
+  </ul>
+</nav>
+      
+    </div>
+  
+  
+  
+  <div class="post adoc">
+    
+<div class="paragraph">
+<p>For a long while I wanted to browse the OpenJDK code base, within my favorite IDE.
+It was already possible to open the JDK only, so you could read and eventually hack your feature in, I tried a few years ago to <a href="https://blog.arkey.fr/drafts/2020/03/12/hacking-the-jdk/">tweak <code>jshell</code> (still a draft)</a> (<a href="https://github.com/bric3/bric3.github.io/blob/6d3da1cea2f562614b9ba9930e075e885747513a/content/drafts/2020-03-12-building-corretto.adoc">git</a>).
+For the native code most folk used VSCode, which allowed to browse teh code base just by searching it, VSCode is pretty good at that.
+Or the bravest could use JetBrains CLion to do that.
+But neither both of them in IntelliJ.</p>
+</div>
+<div class="paragraph">
+<p>An important move by JetBrains in 2026 was to <strong>make CLion a plugin</strong>!
+With this move, IntelliJ IDEA users can install the <a href="https://plugins.jetbrains.com/plugin/28804-clion-c-and-c-">CLion C and C++ plugin</a> (likely only the Ultimate owners).</p>
+</div>
+<div class="paragraph">
+<p>This looked like a good opportunity to make both worlds navigable in the same IDE.
+And this is what I’m explaining below.</p>
+</div>
+<div class="imageblock text-center">
+<div class="content">
+<img src="browsing-the-jdk-fully.png" alt="Browsing OpenJDK" width="600"/>
+</div>
+</div>
+<div class="paragraph">
+<p>The following has been done on macOS, hence Xcode, but should work on other Major OSes albeit one might need to adapt the steps to have OS library headers.
+Also, since it’s OpenJDK (HotSpot), I believe this would work on other vendors.</p>
+</div>
+<div class="paragraph">
+<p>Obviously the first thing is to clone <a href="https://github.com/openjdk/jdk">OpenJDK project</a>.
+Below I assume the checkout directory is <code>jdk/</code>, and <code>&lt;build-dir&gt;</code> denotes the output directory printed by <code>bash configure</code>.</p>
+</div>
+<div class="sect1">
+<h2 id="_setup"><a class="anchor" href="#_setup"></a><a class="link" href="#_setup">Setup</a></h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_install_prerequisites"><a class="anchor" href="#_install_prerequisites"></a><a class="link" href="#_install_prerequisites">Install prerequisites</a></h3>
+<div class="ulist">
+<ul>
+<li>
+<p>IntelliJ IDEA 2026.3 with compatible <a href="https://plugins.jetbrains.com/plugin/28804-clion-c-and-c-"><em>CLion C and C++</em></a>, <a href="https://plugins.jetbrains.com/plugin/28796-native-build-tools"><em>Native Build Tools</em></a>, and <a href="https://plugins.jetbrains.com/plugin/28800-compilation-database"><em>Compilation Database</em></a> plugins.
+Some of these plugins depends on each other so they might be selected automatically.</p>
+</li>
+<li>
+<p>Optional: install <a href="https://plugins.jetbrains.com/plugin/37185-java-native-navigator"><em>Java Native Navigator</em></a> to navigate between Java <code>native</code> methods and exported JNI symbols.</p>
+<div class="paragraph">
+<p>Disclaimer, I’m responsible for this one, I created it with <em>vibe</em> to navigate back and forth Java <code>native</code> to JNI bindings.</p>
+</div>
+</li>
+<li>
+<p>Optional: The <code>idea</code> command-line launcher configured and available on <code>PATH</code>.
+I prefer to open a project from the shell, but you can use the IntelliJ menu to do the same.
+It can be created by the Toolbox if you used it or via the menu <em>Tools | Create Command Line Launcher…​</em>.</p>
+</li>
+<li>
+<p>A boot JDK supported by the checkout (the JDK 29 version accepts JDK 27, 28, or 29).</p>
+</li>
+<li>
+<p>Full Xcode, selected as the active developer directory, plus GNU Make, Autoconf, and Ant.</p>
+<div class="paragraph">
+<p>I think macOS’s <code>make</code> works (3.81), but I had Homebrew’s version which install a <code>gmake</code> with version 4.4.1. Autoconf and Ant were also installed via Homebrew.
+In the following steps, Ant is only used by <code>bash bin/idea.sh</code> to generate the IJ project.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>To prepare the macOS build tools and the Metal Toolchain:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">xcode-select -p
+xcodebuild -downloadComponent MetalToolchain
+xcrun metal --version
+brew install autoconf make ant</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>xcode-select -p</code> should print <code>/Applications/Xcode.app/Contents/Developer</code>.
+If it points to Command Line Tools instead, switch it with <code>sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer</code>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_configure_openjdk"><a class="anchor" href="#_configure_openjdk"></a><a class="link" href="#_configure_openjdk">Configure OpenJDK</a></h3>
+<div class="paragraph">
+<p>I currently use <code>mise</code> to locate the boot JDK and pass its installation path to <code>--with-boot-jdk</code>.
+<em>I heard there some <code>mise</code> sponsorship controversy, so I cannot really endorse the tool, but I find it quite practical on a daily basis.</em> And, there are other options out there, like <a href="https://github.com/moonrepo/proto"><code>proto</code></a>, <a href="https://sdkman.io">sdkman</a>,
+<a href="https://brew.sh/"><code>brew</code></a>, etc., so adjust the JDK selector to your installation, or supply the boot JDK path directly.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><code>mise where TOOL@VERSION</code> resolves to a patch-specific install directory, which <code>bash configure</code> records in <code>spec.gmk</code>.
+This works, but when <code>mise</code> upgrades the JDK, that path disappears and later execution of <code>make reconfigure</code> fails.</p>
+</div>
+<div class="paragraph">
+<p>Instead, I’m using the major-version symlink (created by <code>mise</code>) instead (such as <code>$HOME/.local/share/mise/installs/java/27</code>), which <code>mise</code> updates in place.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">cd jdk
+bash configure \
+  --with-debug-level=fastdebug \
+  --with-jvm-variants=server \
+  --with-boot-jdk=&#34;$HOME/.local/share/mise/installs/java/27&#34; <i class="conum" data-value="1"></i><b>(1)</b></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tbody><tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Adjust for your installed JDK distribution and version.</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p>If you need one configured build, OpenJDK selects that configuration automatically, and you have nothing more to do here.
+But if you are interested to have multiple configurations, know that you can pass like <code>--with-conf-name==&lt;config-name&gt;</code> to <code>make</code> and <code>-c &lt;config-name&gt;</code> to <code>bash bin/idea.sh</code>, but I won’t be describing that particularly here.
+The config will be created in a sub-folder <code>&lt;BUILD-DIR&gt;</code> of e.g. <code>&lt;BUILD-DIR&gt;/config-name</code>.
+With the command above, without a specified name, it should <code>build/macosx-aarch64-server-fastdebug</code>.</p>
+</div>
+<div class="paragraph">
+<p>For the existing configuration, refresh toolchain and SDK paths after a macOS or Xcode upgrade:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">make reconfigure</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>As hinted above, <code>make reconfigure</code> reuses the original configure arguments (stored in <code>spec.gmk</code>).</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_prepare_the_project_models"><a class="anchor" href="#_prepare_the_project_models"></a><a class="link" href="#_prepare_the_project_models">Prepare the project models</a></h3>
+<div class="paragraph">
+<p>If you happen to already have opened the JDK in a prior setup, I’d dlose the JDK project in IDEA.</p>
+</div>
+<div class="paragraph">
+<p>Then run the following:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">make hotspot <i class="conum" data-value="1"></i><b>(1)</b>
+make compile-commands <i class="conum" data-value="2"></i><b>(2)</b>
+bash bin/idea.sh <i class="conum" data-value="3"></i><b>(3)</b></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tbody><tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td><code>make hotspot</code> builds the JVM and the precompiled header used by IDEA’s compiler probes.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td><code>make compile-commands</code> generates a JSON file, that is referred to a <em>compilation database</em>,
+it records the compiler command, the working directory for each native source file in the
+build. It is needed for IntelliJ to index the code properly with the correct <em>include paths</em>,
+<em>macro definitions</em>, and compiler flags as the build. Generated sources, and JNI headers are
+in there as well.
+<div class="admonitionblock tip">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+For reference <code>compile_commands.json</code> comes from <strong>LLVM’s Clang tooling</strong>. Clang’s JSON
+<a href="https://clang.llvm.org/docs/JSONCompilationDatabase.html">Compilation Database specification</a>
+defines the filename and the fields for each compilation entry so that editors and analysis tools can use the compiler flags independently of the build
+system. <a href="https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html">CMake can export the same format</a>. The <code>make compile-commands</code> command generate that file directly.
+</td>
+</tr>
+</tbody></table>
+</div></td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td><code>bash bin/idea.sh</code> replaces <code>.idea</code> folder and registers the Java source roots in the <code>jdk</code> module.</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p>The great thing about compilation database is that it covers the full native
+components of HotSpot, <code>libjava</code>, <code>libnio</code>, etc.
+If you only work on HotSpot C++ code, <code>make compile-commands-hotspot</code> would generate
+a narrower &#34;database&#34;.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_open_the_java_project"><a class="anchor" href="#_open_the_java_project"></a><a class="link" href="#_open_the_java_project">Open the Java project</a></h3>
+<div class="paragraph">
+<p>At this point I assume the Java workspace is generated and the compilation db is available.
+So now lets load it in IJ.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">idea .</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><em>File &gt; Open</em> on the <code>jdk</code> checkout provides the same project entry point.</p>
+</div>
+<div class="paragraph">
+<p>You might need to select the project JDK (the Boot JDK): <em>File &gt; Project Structure &gt; Project</em>.
+Once indexed Java sources should be navigable, if it’s not then something did go wrong.</p>
+</div>
+<div class="paragraph">
+<p>Do not confuse the OpenJDK sources from the <em>boot JDK</em>, IntelliJ IDEA refers to it as <em>JRT</em>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_load_the_native_project"><a class="anchor" href="#_load_the_native_project"></a><a class="link" href="#_load_the_native_project">Load the native project</a></h3>
+<div class="admonitionblock tip">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+Indexing both Java and C/C++ across the full JDK checkout can be memory-intensive.
+Increasing IDEA’s heap to 4-8 GB via <em>Help &gt; Change Memory Settings</em> might help to keep
+things responsive, your mileage may vary though.
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p>Now let’s load the interesting bit!</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>In the <em>Project view</em> toolwindow, locate <code>&lt;build-dir&gt;/compile_commands.json</code>.
+You might have to enable <em>Show Excluded Files</em> to reveal <code>build</code>.</p>
+</li>
+<li>
+<p>Right-click the file and choose <em>Load Compilation Database Project</em>.</p>
+</li>
+<li>
+<p>Wait for import, which you can follow in the <em>Build</em> tool window.</p>
+</li>
+<li>
+<p>Ensure there’s a configured toolchain (Xcode/Clang) in <em>Settings &gt; Build, Execution, Deployment &gt; Toolchains</em>.</p>
+</li>
+<li>
+<p>In <em>Settings &gt; Build, Execution, Deployment &gt; Compilation Database</em>, select that toolchain if not already selected.</p>
+</li>
+<li>
+<p>Optionally, in the Use <em>Tools &gt; Compilation Database &gt; Change Project Root</em> <strong>to select the <code>jdk</code> checkout</strong> (otherwise the compilation database treats <code>&lt;build-dir&gt;</code> as the project root).</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>IDEA should update the existing <code>jdk</code> module automatically and preserves the Java source roots.
+For optional verification, inspect <em>File &gt; Project Structure &gt; Modules &gt; jdk &gt; Sources</em>.</p>
+</div>
+<div class="paragraph">
+<p>If you installed <a href="https://plugins.jetbrains.com/plugin/37185-java-native-navigator"><em>Java Native Navigator</em></a>, you will be able to navigate from Java to Native in a breeze, and the other way around.</p>
+</div>
+<video class="videoblock" controls="" autoplay="" muted="" playsinline="" style="display: block; max-width: 100%; height: auto; margin-inline: auto;">
+  <source src="java-native-navigator-demo-optimized.mp4" type="video/mp4"/>
+</video>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_refresh_build_and_clean"><a class="anchor" href="#_refresh_build_and_clean"></a><a class="link" href="#_refresh_build_and_clean">Refresh, build, and clean</a></h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Changing branches, it’s likely you’ll have to re-execute the following:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">make hotspot
+make compile-commands</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Then reload the compilation db with <em>Tools &gt; Compilation Database &gt; Reload Compilation Database Project</em>.
+If for some reason the toolchain changes, run <code>make reconfigure</code> before rebuilding hotspot.</p>
+</div>
+<div class="paragraph">
+<p>If you want your JDK &#34;homebrew&#34; just run:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">make jdk-image</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Your freshly packaged JDK awaits you here: <code>&lt;build-dir&gt;/images/jdk</code>.</p>
+</div>
+<div class="paragraph">
+<p>Some other useful commands exist:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>make clean</code> removes generated build outputs and preserves configuration and <code>.idea</code>.
+Rebuild HotSpot and the database, then reload the native project.
+After cleaning an image used as the SDK, select an installed project SDK.</p>
+</li>
+<li>
+<p><code>make dist-clean</code> also removes configure settings.
+Repeat configuration and project preparation afterward.</p>
+</li>
+<li>
+<p>Re-running <code>bash bin/idea.sh</code> (for example, after module layout changes) deletes
+and recreates <code>.idea</code>, which removes the compilation database link and SDK selection.
+So you’ll need to re-import the existing compilation database afterward.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_troubleshooting"><a class="anchor" href="#_troubleshooting"></a><a class="link" href="#_troubleshooting">Troubleshooting</a></h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_possible_actions_that_can_solve_a_broken_setup"><a class="anchor" href="#_possible_actions_that_can_solve_a_broken_setup"></a><a class="link" href="#_possible_actions_that_can_solve_a_broken_setup">Possible actions that can solve a broken setup</a></h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Missing <code>precompiled.hpp.pch</code>. Run <code>make hotspot</code>, then reload the linked compilation database.</p>
+</li>
+<li>
+<p>Compilation database out of date. Load the new one with <em>Tools &gt; Compilation Database &gt; Reload Compilation Database Project</em>.
+To restore the link after recreating <code>.idea</code>, right-click <code>compile_commands.json</code> and choose <em>Load Compilation Database Project</em>.</p>
+</li>
+<li>
+<p>Java sources missing from the <code>jdk</code> module. Check module sources in project structure:  <em>File &gt; Project Structure &gt; Modules &gt; jdk &gt; Sources</em>.
+If the source roots are missing, close the project, run <code>bash bin/idea.sh</code>, and reopen the checkout before loading the native project.</p>
+</li>
+<li>
+<p>JDK native sources or generated JNI headers missing. Run <code>make compile-commands</code>, then reload the database.
+The full target covers the JDK’s native libraries and runs the Java compilation targets that generate the JNI headers.</p>
+</li>
+<li>
+<p><code>interim-langtools</code> build failure. Start with the first compiler error in the build log.
+If it points to stale classes after a package move, run <code>make clean</code> and retry the failed target.
+Follow the steps in <em>Refresh, build, and clean</em> section to restore the native IDE setup after cleaning.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_after_a_macos_or_xcode_update"><a class="anchor" href="#_after_a_macos_or_xcode_update"></a><a class="link" href="#_after_a_macos_or_xcode_update">After a macOS or Xcode update</a></h3>
+<div class="paragraph">
+<p>Native sources may turn red with missing standard types or headers.
+Common causes:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>compile_commands.json</code> still points to an older macOS SDK path:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-diff hljs" data-lang="diff">- /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/
++ /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Precompiled headers (<code>.pch</code>) are stale because the <code>clang</code> version changed.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Regenerate the configuration, precompiled header, and compilation database:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">make reconfigure
+make hotspot
+make compile-commands</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Then use <em>Tools &gt; Compilation Database &gt; Reload Compilation Database Project</em> in IDEA.</p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+Run <code>bash configure …​</code> again before everything else <strong>*if a tool path changed</strong> (e.g. after a boot JDK upgrade).
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_example_javanative_entry_points"><a class="anchor" href="#_example_javanative_entry_points"></a><a class="link" href="#_example_javanative_entry_points">Example Java/native entry points</a></h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>Files: <code>java.io.FileInputStream.readBytes(byte[], int, int)</code> in
+<code>src/java.base/share/classes/java/io/FileInputStream.java</code> maps to
+<code>Java_java_io_FileInputStream_readBytes</code> in <code>src/java.base/share/native/libjava/FileInputStream.c</code>.</p>
+</li>
+<li>
+<p>Sockets: <code>sun.nio.ch.SocketDispatcher.read0(FileDescriptor, long, int)</code> in
+<code>src/java.base/unix/classes/sun/nio/ch/SocketDispatcher.java</code> maps to
+<code>Java_sun_nio_ch_SocketDispatcher_read0</code> in <code>src/java.base/unix/native/libnio/ch/SocketDispatcher.c</code>.</p>
+</li>
+<li>
+<p>FFM bridge: <code>jdk.internal.foreign.abi.NativeEntryPoint.makeDowncallStub(…​)</code> in
+<code>src/java.base/share/classes/jdk/internal/foreign/abi/NativeEntryPoint.java</code> maps to
+<code>NEP_makeDowncallStub</code> in <code>src/hotspot/share/prims/nativeEntryPoint.cpp</code>, registered through <code>NEP_methods</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>For the file and socket examples, use Java Native Navigator’s <em>Go to Implementation</em> from Java or <em>Go to Super</em> from JNI.
+For the FFM bridge, follow the <code>NEP_methods</code> registration table.</p>
+</div>
+<div class="paragraph">
+<p>Verify native navigation by opening <code>java_io_FileInputStream.h</code> from <code>FileInputStream.c</code>.
+The header lives under <code>&lt;build-dir&gt;/support/headers/java.base</code>.</p>
+</div>
+<div class="paragraph">
+<p>To run tests from IDEA, install the <a href="https://github.com/openjdk/jtreg/tree/master/plugins/idea">JTReg IDEA plugin</a>.</p>
+</div>
+<div class="paragraph">
+<p>References: <a href="doc/ide.md">OpenJDK IDE support</a>,
+<a href="https://www.jetbrains.com/help/clion/compilation-database.html">Compilation Database</a>.</p>
+</div>
+</div>
+</div>
+
+  </div>
+  
+
+<div class="navigation navigation-single">
+    
+    <a href="/2026/02/08/ten-reasons-to-not-use-jdk-httpclient/" class="navigation-prev">
+      <i aria-hidden="true" class="fa fa-chevron-left"></i>
+      <span class="navigation-tittle">10 or more reasons to <strong>not</strong> use JDK&rsquo;s <code>HttpClient</code></span>
+    </a>
+    
+    
+</div>
+
+
+  
+
+  
+
+  <script
+    src="https://giscus.app/client.js"
+    data-repo="bric3/bric3.github.io"
+    data-repo-id="MDEwOlJlcG9zaXRvcnk2MDc3NjczMQ=="
+    data-category="Blog Comments"
+    data-category-id="DIC_kwDOA59hG84CR_S_"
+    data-mapping="pathname"
+    data-reactions-enabled="1"
+    data-input-position="top"
+    data-theme="preferred-color-scheme"
+    data-lang="en"
+    data-loading="lazy"
+    data-strict="1"
+    
+    data-theme="preferred-color-scheme"
+    crossorigin="anonymous"
+    async
+  ></script>
+
+
+</article>
+
+
+            
+    
+<footer>
+
+ 
+ 
+ <div class="github-edit">
+     <a href="https://github.com/bric3/bric3.github.io/edit/hugo-sources/content/posts/2026-12-12-browsing-openjdk-java-and-native-code-in-intellij-idea/index.adoc">
+     <i class="fab fa-github fa-lg" aria-hidden="true"></i> Edit this page
+     </a>
+ </div>
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+window.MathJax = {
+  loader: {
+    load: ['input/asciimath']
+  },
+  tex: {
+    inlineMath: [['\\(', '\\)']],
+    displayMath: [['\\[', '\\]']],
+    tags: 'none'
+  },
+  asciimath: {
+    delimiters: [['$', '$'], ['`', '`']]
+  },
+  options: {
+    ignoreHtmlClass: 'nostem|nolatexmath|noasciimath',
+    processHtmlClass: 'stemblock|latexmath|asciimath'
+  },
+  startup: {
+    ready() {
+      MathJax.startup.defaultReady();
+      MathJax.startup.promise.then(() => {
+        
+        const asciimath = MathJax._.input.asciimath.AsciiMath?.AsciiMath;
+        if (asciimath) {
+          const originalCompile = asciimath.Compile;
+          asciimath.Compile = function(latex, display) {
+            const node = this.parseMath(latex);
+            
+            if (node && node.parentNode?.parentNode?.classList?.contains('stemblock')) {
+              display = true;
+            }
+            return originalCompile.call(this, latex, display);
+          };
+        }
+      });
+    }
+  }
+};
+
+
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/4.0.0/tex-mml-chtml.js" integrity="sha512-D0eU0TwZjXn2FsQXymdhToKse0yD7CFS6dQhhBQe5sUKYVp1hufw6lQtXxpvwBRj7dDjVJ858l2HEfktsOBv0A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" integrity="sha512-EBLzUL8XLl+va/zAsmXwS7Z2B1F9HUHkZwyS/VKwh3S7T/U0nF4BaU29EP/ZSf6zgiIxYAnKLu6bJ8dqpmX5uw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script type="text/javascript">
+        
+        
+        
+        
+        
+        var mergeHTMLPlugin = (function () {
+            'use strict';
+
+            var originalStream;
+
+            
+
+            function escapeHTML(value) {
+                return value
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#x27;');
+            }
+
+             
+
+             
+            const mergeHTMLPlugin = {
+                
+                "before:highlightElement": ({ el }) => {
+                    originalStream = nodeStream(el);
+                },
+                
+                "after:highlightElement": ({ el, result, text }) => {
+                    if (!originalStream.length) return;
+
+                    const resultNode = document.createElement('div');
+                    resultNode.innerHTML = result.value;
+                    result.value = mergeStreams(originalStream, nodeStream(resultNode), text);
+                    el.innerHTML = result.value;
+                }
+            };
+
+             
+
+            
+
+
+            
+
+            function tag(node) {
+                return node.nodeName.toLowerCase();
+            }
+
+            
+
+            function nodeStream(node) {
+                 
+                const result = [];
+                (function _nodeStream(node, offset) {
+                    for (let child = node.firstChild; child; child = child.nextSibling) {
+                        if (child.nodeType === 3) {
+                            offset += child.nodeValue.length;
+                        } else if (child.nodeType === 1) {
+                            result.push({
+                                event: 'start',
+                                offset: offset,
+                                node: child
+                            });
+                            offset = _nodeStream(child, offset);
+                            
+                            
+                            
+                            if (!tag(child).match(/br|hr|img|input/)) {
+                                result.push({
+                                    event: 'stop',
+                                    offset: offset,
+                                    node: child
+                                });
+                            }
+                        }
+                    }
+                    return offset;
+                })(node, 0);
+                return result;
+            }
+
+            
+
+            function mergeStreams(original, highlighted, value) {
+                let processed = 0;
+                let result = '';
+                const nodeStack = [];
+
+                function selectStream() {
+                    if (!original.length || !highlighted.length) {
+                        return original.length ? original : highlighted;
+                    }
+                    if (original[0].offset !== highlighted[0].offset) {
+                        return (original[0].offset < highlighted[0].offset) ? original : highlighted;
+                    }
+
+                    
+
+                    return highlighted[0].event === 'start' ? original : highlighted;
+                }
+
+                
+
+                function open(node) {
+                     
+                    function attributeString(attr) {
+                        return ' ' + attr.nodeName + '="' + escapeHTML(attr.value) + '"';
+                    }
+                    
+                    result += '<' + tag(node) + [].map.call(node.attributes, attributeString).join('') + '>';
+                }
+
+                
+
+                function close(node) {
+                    result += '</' + tag(node) + '>';
+                }
+
+                
+
+                function render(event) {
+                    (event.event === 'start' ? open : close)(event.node);
+                }
+
+                while (original.length || highlighted.length) {
+                    let stream = selectStream();
+                    result += escapeHTML(value.substring(processed, stream[0].offset));
+                    processed = stream[0].offset;
+                    if (stream === original) {
+                        
+
+                        nodeStack.reverse().forEach(close);
+                        do {
+                            render(stream.splice(0, 1)[0]);
+                            stream = selectStream();
+                        } while (stream === original && stream.length && stream[0].offset === processed);
+                        nodeStack.reverse().forEach(open);
+                    } else {
+                        if (stream[0].event === 'start') {
+                            nodeStack.push(stream[0].node);
+                        } else {
+                            nodeStack.pop();
+                        }
+                        render(stream.splice(0, 1)[0]);
+                    }
+                }
+                return result + escapeHTML(value.substr(processed));
+            }
+
+            return mergeHTMLPlugin;
+
+        }());
+        hljs.addPlugin(mergeHTMLPlugin);
+        
+
+
+        
+        hljs.highlightAll();
+    </script>
+    
+
+<script>
+
+
+(function () {
+    'use strict';
+
+    
+    function getScrollInfo(element, checkChildren = true) {
+        let scrollLeft = element.scrollLeft;
+        let scrollWidth = element.scrollWidth;
+        const clientWidth = element.clientWidth;
+
+        if (checkChildren) {
+            
+            const codeElement = element.querySelector('code');
+            if (codeElement && codeElement.scrollWidth > scrollWidth) {
+                scrollWidth = codeElement.scrollWidth;
+                if (codeElement.scrollLeft > 0 || element.scrollLeft === 0) {
+                    scrollLeft = Math.max(scrollLeft, codeElement.scrollLeft);
+                }
+            }
+
+            
+            const tableElement = element.querySelector('table');
+            if (tableElement && tableElement.scrollWidth > scrollWidth) {
+                scrollWidth = tableElement.scrollWidth;
+                if (tableElement.scrollLeft > 0 || element.scrollLeft === 0) {
+                    scrollLeft = Math.max(scrollLeft, tableElement.scrollLeft);
+                }
+            }
+        }
+
+        const maxScroll = scrollWidth - clientWidth;
+        
+        const hasOverflow = scrollWidth > clientWidth + 2;
+
+        return {scrollLeft, scrollWidth, clientWidth, maxScroll, hasOverflow};
+    }
+
+    
+    function applyScrollClasses(element, scrollInfo) {
+        if (!scrollInfo.hasOverflow) {
+            element.classList.remove('has-scroll-shadow-left', 'has-scroll-shadow-right');
+            return;
+        }
+
+        
+        if (scrollInfo.scrollLeft > 5) {
+            element.classList.add('has-scroll-shadow-left');
+        } else {
+            element.classList.remove('has-scroll-shadow-left');
+        }
+
+        
+        if (scrollInfo.scrollLeft < scrollInfo.maxScroll - 5) {
+            element.classList.add('has-scroll-shadow-right');
+        } else {
+            element.classList.remove('has-scroll-shadow-right');
+        }
+    }
+
+    
+    function updateScrollShadows(element) {
+        const scrollInfo = getScrollInfo(element);
+        applyScrollClasses(element, scrollInfo);
+    }
+
+    function initScrollShadows() {
+        
+        const selectors = [
+            '.post.adoc .literalblock pre',
+            '.post.adoc .listingblock > .content > pre',
+            '.post.adoc .openblock > .content > pre',  
+            '.post.md pre',  
+            '.table-wrapper',  
+        ];
+
+        const scrollables = document.querySelectorAll(selectors.join(', '));
+        scrollables.forEach(element => {
+            
+            let scrollingElement = element;
+            let targetElement = element;  
+
+            
+            let checkChildren = true;
+
+            if (element.classList.contains('table-wrapper')) {
+                
+                const admonitionBlock = element.querySelector(':scope > .admonitionblock');
+                if (admonitionBlock) {
+                    const computedStyle = window.getComputedStyle(admonitionBlock);
+                    if (computedStyle.overflowX === 'auto' || computedStyle.overflowX === 'scroll') {
+                        scrollingElement = admonitionBlock;  
+                        targetElement = element;  
+                        checkChildren = true;  
+                    }
+                } else {
+                    
+                    const table = element.querySelector(':scope > table');
+                    if (table) {
+                        const computedStyle = window.getComputedStyle(table);
+                        if (computedStyle.overflowX === 'auto' || computedStyle.overflowX === 'scroll') {
+                            scrollingElement = table;  
+                            targetElement = element;  
+                            checkChildren = false;  
+                        }
+                    }
+                }
+            }
+
+            
+            const updateShadows = () => {
+                const scrollInfo = getScrollInfo(scrollingElement, checkChildren);
+                applyScrollClasses(targetElement, scrollInfo);
+            };
+
+            
+            updateShadows();
+
+            
+            scrollingElement.addEventListener('scroll', updateShadows, {passive: true});
+
+            
+            if (checkChildren) {
+                
+                const codeElement = scrollingElement.querySelector('code');
+                if (codeElement) {
+                    codeElement.addEventListener('scroll', updateShadows, {passive: true});
+                }
+
+                
+                const tableElement = scrollingElement.querySelector('table');
+                if (tableElement) {
+                    tableElement.addEventListener('scroll', updateShadows, {passive: true});
+                }
+            }
+        });
+
+        
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                scrollables.forEach(element => updateScrollShadows(element));
+            }, 150);
+        }, {passive: true});
+    }
+
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initScrollShadows);
+    } else {
+        initScrollShadows();
+    }
+
+    
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            const selectors = [
+                '.post.adoc .literalblock pre',
+                '.post.adoc .listingblock > .content > pre',
+                '.post.adoc .openblock > .content > pre',  
+                '.post.md pre',
+                '.table-wrapper'
+            ];
+            const scrollables = document.querySelectorAll(selectors.join(', '));
+            scrollables.forEach(element => updateScrollShadows(element));
+        }, 500);
+    });
+
+    
+    window.debugScrollShadow = function (element) {
+        if (typeof element === 'string') {
+            element = document.querySelector(element);
+        }
+        if (!element) {
+            console.error('Element not found');
+            return;
+        }
+        updateScrollShadows(element);
+    };
+
+    
+    window.refreshScrollShadows = function () {
+        const selectors = [
+            '.post.adoc .literalblock pre',
+            '.post.adoc .listingblock > .content > pre',
+            '.post.adoc .openblock > .content > pre',
+            '.post.md pre',
+            '.table-wrapper'
+        ];
+        const scrollables = document.querySelectorAll(selectors.join(', '));
+        scrollables.forEach(element => {
+            
+            if (element.offsetParent === null) return;
+            updateScrollShadows(element);
+        });
+    };
+})();
+</script>
+<script type="text/javascript">
+    
+    function children(element, selector) {
+        if (!selector) return Array.from(element.children);
+        return Array.from(element.children).filter(child => child.matches(selector));
+    }
+
+    function siblings(element, selector) {
+        const sibs = Array.from(element.parentElement.children).filter(child => child !== element);
+        return selector ? sibs.filter(sib => sib.matches(selector)) : sibs;
+    }
+
+    function getOffset(element) {
+        const rect = element.getBoundingClientRect();
+        return {
+            top: rect.top + window.scrollY,
+            left: rect.left + window.scrollX
+        };
+    }
+
+    function addBlockSwitches() {
+        document.querySelectorAll('.primary').forEach(primary => {
+            const switchItem = createSwitchItem(primary, createBlockSwitch(primary));
+            switchItem.item.classList.add("selected");
+            const title = children(primary, '.title')[0];
+            if (title) title.remove();
+        });
+
+        document.querySelectorAll('.secondary').forEach(secondary => {
+            const primary = findPrimary(secondary);
+            const switchElement = children(primary, '.switch')[0];
+            const switchItem = createSwitchItem(secondary, switchElement);
+            switchItem.content.classList.add('hidden');
+            findPrimary(secondary).appendChild(switchItem.content);
+            secondary.remove();
+        });
+    }
+
+    function createBlockSwitch(primary) {
+        const blockSwitch = document.createElement('div');
+        blockSwitch.className = 'switch';
+        primary.prepend(blockSwitch);
+        return blockSwitch;
+    }
+
+    function findPrimary(secondary) {
+        let candidate = secondary.previousElementSibling;
+        while (candidate && !candidate.matches('.primary')) {
+            candidate = candidate.previousElementSibling;
+        }
+        return candidate;
+    }
+
+    function createSwitchItem(block, blockSwitch) {
+        const titleElement = children(block, '.title')[0];
+        const blockName = titleElement ? titleElement.textContent : '';
+        const contentElement = children(block, '.content')[0];
+        const colist = block.nextElementSibling?.matches('.colist') ? block.nextElementSibling : null;
+        if (contentElement && colist) {
+            contentElement.appendChild(colist);
+        }
+        const item = document.createElement('div');
+        item.className = 'switch--item';
+        item.textContent = blockName;
+        blockSwitch.appendChild(item);
+        return {'item': item, 'content': contentElement};
+    }
+
+    function globalSwitch() {
+        document.querySelectorAll('.switch--item').forEach(item => {
+            const blockId = blockIdForSwitchItem(item);
+
+            
+            const newItem = item.cloneNode(true);
+            item.parentNode.replaceChild(newItem, item);
+
+            newItem.addEventListener('click', function () {
+                const selectedText = this.textContent;
+                window.localStorage.setItem(blockId, selectedText);
+
+                
+                const clickedSwitch = this.closest('.primary');
+
+                
+                const scrollTopBefore = window.scrollY;
+                const offsetTopBefore = getOffset(clickedSwitch).top;
+
+                Array.from(document.querySelectorAll(".switch--item"))
+                    .filter(el => blockIdForSwitchItem(el) === blockId)
+                    .filter(el => el.textContent === selectedText)
+                    .forEach(el => select(el));
+
+                
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        
+                        const offsetTopAfter = getOffset(clickedSwitch).top;
+
+                        
+                        const scrollAdjustment = offsetTopAfter - offsetTopBefore;
+
+                        if (Math.abs(scrollAdjustment) > 1) {
+                            window.scrollTo({
+                                top: scrollTopBefore + scrollAdjustment,
+                                behavior: 'instant'
+                            });
+                        }
+
+                        
+                        setTimeout(function () {
+                            if (typeof window.refreshScrollShadows === 'function') {
+                                window.refreshScrollShadows();
+                            }
+                        }, 0);
+                    });
+                });
+            });
+
+            if (newItem.textContent === window.localStorage.getItem(blockId)) {
+                select(newItem);
+            }
+        });
+    }
+
+    function blockIdForSwitchItem(item) {
+        const idComponents = [];
+        idComponents.push(item.textContent.toLowerCase());
+        siblings(item, ".switch--item").forEach(sibling => {
+            idComponents.push(sibling.textContent.toLowerCase());
+        });
+        return idComponents.sort().join("-");
+    }
+
+    function select(selected) {
+        selected.classList.add('selected');
+        siblings(selected).forEach(sib => sib.classList.remove('selected'));
+
+        const parent = selected.parentElement;
+        const selectedIndex = Array.from(parent.children).indexOf(selected);
+        const contentElements = siblings(parent, ".content");
+
+        if (contentElements[selectedIndex]) {
+            contentElements[selectedIndex].classList.remove('hidden');
+            contentElements.forEach((content, idx) => {
+                if (idx !== selectedIndex) {
+                    content.classList.add('hidden');
+                }
+            });
+        }
+    }
+
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            addBlockSwitches();
+            globalSwitch();
+        });
+    } else {
+        addBlockSwitches();
+        globalSwitch();
+    }
+</script>
+
+<script type="text/javascript">
+
+
+window.addEventListener("load", () => {
+    if (!'IntersectionObserver' in window) {
+        return;
+    }
+
+    
+    const sections = Array.from(document.querySelectorAll("section[id], h2[id], h3[id], h4[id], h5[id]"));
+    const visibleSectionClass = "visible-section";
+
+    
+    
+    const scrollHandler = entries =>
+        entries.forEach(entry => {
+            const section = entry.target;
+            const sectionId = section.id;
+            const sectionLink = document.querySelector(`a[href="#${sectionId}"]`);
+
+            console.log(sectionId, sectionLink);
+            console.log(entry)
+            console.log(entry.intersectionRect.height / entry.rootBounds.height)
+
+            if (entry.intersectionRatio > 0) {
+                section.classList.add(visibleSectionClass);
+                sectionLink.classList.add(visibleSectionClass);
+            } else {
+                section.classList.remove(visibleSectionClass);
+                sectionLink.classList.remove(visibleSectionClass);
+            }
+        });
+
+    
+    const observer = new IntersectionObserver(scrollHandler);
+    sections.map(section => {
+        if (section.tagName === "SECTION") {
+            return section;
+        } else {
+            
+            
+            
+            
+            
+            
+            
+            
+            let actualSectionContainer = section.parentElement;
+            actualSectionContainer.id = section.id;
+            return actualSectionContainer;
+        }
+    }).forEach(section => observer.observe(section));
+});
+</script>
+
+
+
+
+
+</footer>
+
+    
+
+
+
+        </div>
+    </body>
+</html>
+
