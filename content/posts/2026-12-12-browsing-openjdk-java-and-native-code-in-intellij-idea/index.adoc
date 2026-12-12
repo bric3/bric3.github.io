@@ -1,0 +1,281 @@
+---
+authors: ["brice.dutheil"]
+date: "2026-10-28T18:53:00+02:00"
+language: en
+tags: [ "java", "jvm", "intellij", "idea", "clion", "jni", "native" ]
+slug: "browsing-openjdk-java-and-native-code-in-intellij-idea"
+title: "Browsing OpenJDK's code in IntelliJ IDEA"
+summary: This article explains how to open the OpenJDK codebase in IntelliJ IDEA and navigate _Java_ and _Native_ sources seamlessly.
+---
+
+For a long while I wanted to browse the OpenJDK code base, within my favorite IDE.
+It was already possible to open the JDK only, so you could read and eventually hack your feature in, I tried a few years ago to https://blog.arkey.fr/drafts/2020/03/12/hacking-the-jdk/[tweak `jshell` (still a draft)] (https://github.com/bric3/bric3.github.io/blob/6d3da1cea2f562614b9ba9930e075e885747513a/content/drafts/2020-03-12-building-corretto.adoc[git]).
+For the native code most folk used VSCode, which allowed to browse teh code base just by searching it, VSCode is pretty good at that.
+Or the bravest could use JetBrains CLion to do that.
+But neither both of them in IntelliJ.
+
+An important move by JetBrains in 2026 was to **make CLion a plugin**!
+With this move, IntelliJ IDEA users can install the https://plugins.jetbrains.com/plugin/28804-clion-c-and-c-[CLion C and C++ plugin] (likely only the Ultimate owners).
+
+This looked like a good opportunity to make both worlds navigable in the same IDE.
+And this is what I'm explaining below.
+
+image::browsing-the-jdk-fully.png[alt="Browsing OpenJDK",width=600,align=center]
+
+The following has been done on macOS, hence Xcode, but should work on other Major OSes albeit one might need to adapt the steps to have OS library headers.
+Also, since it's OpenJDK (HotSpot), I believe this would work on other vendors.
+
+Obviously the first thing is to clone https://github.com/openjdk/jdk[OpenJDK project].
+Below I assume the checkout directory is `jdk/`, and `<build-dir>` denotes the output directory printed by `bash configure`.
+
+== Setup
+
+=== Install prerequisites
+
+* IntelliJ IDEA 2026.3 with compatible https://plugins.jetbrains.com/plugin/28804-clion-c-and-c-[_CLion C and C++_], https://plugins.jetbrains.com/plugin/28796-native-build-tools[_Native Build Tools_], and https://plugins.jetbrains.com/plugin/28800-compilation-database[_Compilation Database_] plugins.
+Some of these plugins depends on each other so they might be selected automatically.
+
+* Optional: install https://plugins.jetbrains.com/plugin/37185-java-native-navigator[_Java Native Navigator_] to navigate between Java `native` methods and exported JNI symbols.
++
+Disclaimer, I'm responsible for this one, I created it with _vibe_ to navigate back and forth Java `native` to JNI bindings.
+
+* Optional: The `idea` command-line launcher configured and available on `PATH`.
+I prefer to open a project from the shell, but you can use the IntelliJ menu to do the same.
+It can be created by the Toolbox if you used it or via the menu _Tools | Create Command Line Launcher..._.
+
+* A boot JDK supported by the checkout (the JDK 29 version accepts JDK 27, 28, or 29).
+
+* Full Xcode, selected as the active developer directory, plus GNU Make, Autoconf, and Ant.
++
+I think macOS's `make` works (3.81), but I had Homebrew's version which install a `gmake` with version 4.4.1. Autoconf and Ant were also installed via Homebrew.
+In the following steps, Ant is only used by `bash bin/idea.sh` to generate the IJ project.
+
+To prepare the macOS build tools and the Metal Toolchain:
+
+[source,shell]
+----
+xcode-select -p
+xcodebuild -downloadComponent MetalToolchain
+xcrun metal --version
+brew install autoconf make ant
+----
+
+`xcode-select -p` should print `/Applications/Xcode.app/Contents/Developer`.
+If it points to Command Line Tools instead, switch it with `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`.
+
+=== Configure OpenJDK
+
+I currently use `mise` to locate the boot JDK and pass its installation path to `--with-boot-jdk`.
+_I heard there some `mise` sponsorship controversy, so I cannot really endorse the tool, but I find it quite practical on a daily basis._ And, there are other options out there, like https://github.com/moonrepo/proto[`proto`], https://sdkman.io[sdkman],
+https://brew.sh/[`brew`], etc., so adjust the JDK selector to your installation, or supply the boot JDK path directly.
+
+[NOTE]
+====
+`mise where TOOL@VERSION` resolves to a patch-specific install directory, which `bash configure` records in `spec.gmk`.
+This works, but when `mise` upgrades the JDK, that path disappears and later execution of `make reconfigure` fails.
+
+Instead, I'm using the major-version symlink (created by `mise`) instead (such as `$HOME/.local/share/mise/installs/java/27`), which `mise` updates in place.
+====
+
+[source,shell]
+----
+cd jdk
+bash configure \
+  --with-debug-level=fastdebug \
+  --with-jvm-variants=server \
+  --with-boot-jdk="$HOME/.local/share/mise/installs/java/27" # <1>
+----
+
+<1> Adjust for your installed JDK distribution and version.
+
+If you need one configured build, OpenJDK selects that configuration automatically, and you have nothing more to do here.
+But if you are interested to have multiple configurations, know that you can pass like `--with-conf-name==<config-name>` to `make` and `-c <config-name>` to `bash bin/idea.sh`, but I won’t be describing that particularly here.
+The config will be created in a sub-folder `<BUILD-DIR>` of e.g. `<BUILD-DIR>/config-name`.
+With the command above, without a specified name, it should `build/macosx-aarch64-server-fastdebug`.
+
+For the existing configuration, refresh toolchain and SDK paths after a macOS or Xcode upgrade:
+
+[source,shell]
+----
+make reconfigure
+----
+
+As hinted above, `make reconfigure` reuses the original configure arguments (stored in `spec.gmk`).
+
+=== Prepare the project models
+
+If you happen to already have opened the JDK in a prior setup, I'd dlose the JDK project in IDEA.
+
+Then run the following:
+
+[source,shell]
+----
+make hotspot # <1>
+make compile-commands # <2>
+bash bin/idea.sh # <3>
+----
+<1> `make hotspot` builds the JVM and the precompiled header used by IDEA's compiler probes.
+
+<2> `make compile-commands` generates a JSON file, that is referred to a _compilation database_,
+it records the compiler command, the working directory for each native source file in the
+build. It is needed for IntelliJ to index the code properly with the correct _include paths_,
+_macro definitions_, and compiler flags as the build. Generated sources, and JNI headers are
+in there as well.
++
+TIP: For reference `compile_commands.json` comes from **LLVM's Clang tooling**. Clang's JSON
+https://clang.llvm.org/docs/JSONCompilationDatabase.html[Compilation Database specification]
+defines the filename and the fields for each compilation entry so that editors and analysis tools can use the compiler flags independently of the build
+system. https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html[CMake can export the same format]. The `make compile-commands` command generate that file directly.
+
+<3> `bash bin/idea.sh` replaces `.idea` folder and registers the Java source roots in the `jdk` module.
+
+The great thing about compilation database is that it covers the full native
+components of HotSpot, `libjava`, `libnio`, etc.
+If you only work on HotSpot C++ code, `make compile-commands-hotspot` would generate
+a narrower "database".
+
+=== Open the Java project
+
+At this point I assume the Java workspace is generated and the compilation db is available.
+So now lets load it in IJ.
+
+[source,shell]
+----
+idea .
+----
+
+_File > Open_ on the `jdk` checkout provides the same project entry point.
+
+You might need to select the project JDK (the Boot JDK): _File > Project Structure > Project_.
+Once indexed Java sources should be navigable, if it's not then something did go wrong.
+
+Do not confuse the OpenJDK sources from the _boot JDK_, IntelliJ IDEA refers to it as _JRT_.
+
+
+=== Load the native project
+
+TIP: Indexing both Java and C/C++ across the full JDK checkout can be memory-intensive.
+Increasing IDEA's heap to 4-8 GB via _Help > Change Memory Settings_ might help to keep
+things responsive, your mileage may vary though.
+
+Now let's load the interesting bit!
+
+. In the _Project view_ toolwindow, locate `<build-dir>/compile_commands.json`.
+You might have to enable _Show Excluded Files_ to reveal `build`.
+. Right-click the file and choose _Load Compilation Database Project_.
+. Wait for import, which you can follow in the _Build_ tool window.
+. Ensure there's a configured toolchain (Xcode/Clang) in _Settings > Build, Execution, Deployment > Toolchains_.
+. In _Settings > Build, Execution, Deployment > Compilation Database_, select that toolchain if not already selected.
+. Optionally, in the Use _Tools > Compilation Database > Change Project Root_ **to select the `jdk` checkout** (otherwise the compilation database treats `<build-dir>` as the project root).
+
+IDEA should update the existing `jdk` module automatically and preserves the Java source roots.
+For optional verification, inspect _File > Project Structure > Modules > jdk > Sources_.
+
+If you installed https://plugins.jetbrains.com/plugin/37185-java-native-navigator[_Java Native Navigator_], you will be able to navigate from Java to Native in a breeze, and the other way around.
+
+++++
+<video class="videoblock" controls autoplay muted playsinline style="display: block; max-width: 100%; height: auto; margin-inline: auto;">
+  <source src="java-native-navigator-demo-optimized.mp4" type="video/mp4">
+</video>
+++++
+
+== Refresh, build, and clean
+
+Changing branches, it's likely you'll have to re-execute the following:
+
+[source,shell]
+----
+make hotspot
+make compile-commands
+----
+
+Then reload the compilation db with _Tools > Compilation Database > Reload Compilation Database Project_.
+If for some reason the toolchain changes, run `make reconfigure` before rebuilding hotspot.
+
+If you want your JDK "homebrew" just run:
+
+[source,shell]
+----
+make jdk-image
+----
+
+Your freshly packaged JDK awaits you here: `<build-dir>/images/jdk`.
+
+Some other useful commands exist:
+
+* `make clean` removes generated build outputs and preserves configuration and `.idea`.
+Rebuild HotSpot and the database, then reload the native project.
+After cleaning an image used as the SDK, select an installed project SDK.
+
+* `make dist-clean` also removes configure settings.
+Repeat configuration and project preparation afterward.
+
+* Re-running `bash bin/idea.sh` (for example, after module layout changes) deletes
+and recreates `.idea`, which removes the compilation database link and SDK selection.
+So you'll need to re-import the existing compilation database afterward.
+
+== Troubleshooting
+
+=== Possible actions that can solve a broken setup
+
+* Missing `precompiled.hpp.pch`. Run `make hotspot`, then reload the linked compilation database.
+* Compilation database out of date. Load the new one with _Tools > Compilation Database > Reload Compilation Database Project_.
+To restore the link after recreating `.idea`, right-click `compile_commands.json` and choose _Load Compilation Database Project_.
+* Java sources missing from the `jdk` module. Check module sources in project structure:  _File > Project Structure > Modules > jdk > Sources_.
+If the source roots are missing, close the project, run `bash bin/idea.sh`, and reopen the checkout before loading the native project.
+* JDK native sources or generated JNI headers missing. Run `make compile-commands`, then reload the database.
+The full target covers the JDK's native libraries and runs the Java compilation targets that generate the JNI headers.
+* `interim-langtools` build failure. Start with the first compiler error in the build log.
+If it points to stale classes after a package move, run `make clean` and retry the failed target.
+Follow the steps in _Refresh, build, and clean_ section to restore the native IDE setup after cleaning.
+
+=== After a macOS or Xcode update
+
+Native sources may turn red with missing standard types or headers.
+Common causes:
+
+* `compile_commands.json` still points to an older macOS SDK path:
++
+[source,diff]
+----
+- /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/
++ /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/
+----
+
+* Precompiled headers (`.pch`) are stale because the `clang` version changed.
+
+Regenerate the configuration, precompiled header, and compilation database:
+
+[source,shell]
+----
+make reconfigure
+make hotspot
+make compile-commands
+----
+
+Then use _Tools > Compilation Database > Reload Compilation Database Project_ in IDEA.
+
+TIP: Run `bash configure ...` again before everything else **if a tool path changed* (e.g. after a boot JDK upgrade).
+
+== Example Java/native entry points
+
+* Files: `java.io.FileInputStream.readBytes(byte[], int, int)` in
+`src/java.base/share/classes/java/io/FileInputStream.java` maps to
+`Java_java_io_FileInputStream_readBytes` in `src/java.base/share/native/libjava/FileInputStream.c`.
+* Sockets: `sun.nio.ch.SocketDispatcher.read0(FileDescriptor, long, int)` in
+`src/java.base/unix/classes/sun/nio/ch/SocketDispatcher.java` maps to
+`Java_sun_nio_ch_SocketDispatcher_read0` in `src/java.base/unix/native/libnio/ch/SocketDispatcher.c`.
+* FFM bridge: `jdk.internal.foreign.abi.NativeEntryPoint.makeDowncallStub(...)` in
+`src/java.base/share/classes/jdk/internal/foreign/abi/NativeEntryPoint.java` maps to
+`NEP_makeDowncallStub` in `src/hotspot/share/prims/nativeEntryPoint.cpp`, registered through `NEP_methods`.
+
+For the file and socket examples, use Java Native Navigator's _Go to Implementation_ from Java or _Go to Super_ from JNI.
+For the FFM bridge, follow the `NEP_methods` registration table.
+
+Verify native navigation by opening `java_io_FileInputStream.h` from `FileInputStream.c`.
+The header lives under `<build-dir>/support/headers/java.base`.
+
+To run tests from IDEA, install the https://github.com/openjdk/jtreg/tree/master/plugins/idea[JTReg IDEA plugin].
+
+References: link:doc/ide.md[OpenJDK IDE support],
+https://www.jetbrains.com/help/clion/compilation-database.html[Compilation Database].
